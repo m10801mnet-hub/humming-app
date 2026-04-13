@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鼻歌採点">
+<meta name="theme-color" content="#1a5c2a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>🐸 鼻歌採点アプリ</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700;900&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap');
+
+  :root {
+    --green-deep:  #1a5c2a;
+    --green-mid:   #2d8c4e;
+    --green-light: #4ec97a;
+    --green-pale:  #c8f5d8;
+    --yellow:      #f6e84b;
+    --cream:       #fffef0;
+    --ink:         #1a2e1e;
+    --shadow:      rgba(30,80,40,0.18);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    background: var(--green-deep);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(var(--safe-top) + 20px) 16px calc(var(--safe-bottom) + 40px);
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 160px 80px at 8% 15%, rgba(46,140,78,0.4) 0%, transparent 70%),
+      radial-gradient(ellipse 100px 50px at 85% 65%, rgba(46,140,78,0.3) 0%, transparent 70%),
+      radial-gradient(ellipse 240px 120px at 50% 95%, rgba(26,92,42,0.6) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* floating bubbles */
+  .bubble {
+    position: fixed;
+    border-radius: 50%;
+    background: rgba(78,201,122,0.08);
+    pointer-events: none;
+    z-index: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0%   { transform: translateY(0) scale(1); opacity: 0.6; }
+    100% { transform: translateY(-100vh) scale(1.3); opacity: 0; }
+  }
+
+  .wrapper {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 440px;
+  }
+
+  /* ---- header ---- */
+  header { text-align: center; margin-bottom: 22px; }
+
+  .frog-wrap {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .frog-emoji {
+    font-size: 72px;
+    display: block;
+    animation: bob 3s ease-in-out infinite;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.3));
+  }
+  @keyframes bob {
+    0%,100% { transform: translateY(0) rotate(-4deg); }
+    50%      { transform: translateY(-10px) rotate(4deg); }
+  }
+  .frog-shadow {
+    width: 50px; height: 12px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 50%;
+    margin: -4px auto 0;
+    animation: shadow-pulse 3s ease-in-out infinite;
+  }
+  @keyframes shadow-pulse {
+    0%,100% { transform: scaleX(1); opacity: 0.5; }
+    50%      { transform: scaleX(0.7); opacity: 0.2; }
+  }
+  h1 {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900;
+    font-size: clamp(22px, 6vw, 30px);
+    color: var(--yellow);
+    text-shadow: 0 3px 0 var(--green-deep), 0 5px 16px rgba(0,0,0,0.4);
+    letter-spacing: 3px;
+    margin-top: 8px;
+  }
+  .subtitle {
+    color: var(--green-pale);
+    font-size: 12px;
+    margin-top: 5px;
+    opacity: 0.8;
+    letter-spacing: 1px;
+  }
+
+  /* ---- card ---- */
+  .card {
+    background: var(--cream);
+    border-radius: 24px;
+    padding: 20px 18px;
+    box-shadow: 0 8px 32px var(--shadow), 0 2px 0 var(--green-light), inset 0 1px 0 rgba(255,255,255,0.8);
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--green-mid);
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ---- melody chips ---- */
+  .melody-notes {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .note-chip {
+    background: var(--green-pale);
+    border: 2.5px solid var(--green-light);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-size: 13px; font-weight: 800;
+    color: var(--green-deep);
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative; overflow: hidden;
+  }
+  .note-chip.active {
+    background: var(--green-light);
+    border-color: var(--green-mid);
+    color: #fff;
+    transform: scale(1.15) translateY(-2px);
+    box-shadow: 0 4px 12px rgba(46,140,78,0.4);
+  }
+
+  /* ---- buttons ---- */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .btn {
+    padding: 14px 8px;
+    border: none; border-radius: 16px;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800; font-size: 13px;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.2s;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    -webkit-user-select: none; user-select: none;
+  }
+  .btn-icon { font-size: 20px; }
+  .btn:active:not(:disabled) { transform: scale(0.93) !important; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-play {
+    background: linear-gradient(145deg, #3aaf61 0%, #5dde8a 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #1a5c2a, 0 8px 16px rgba(30,80,40,0.3);
+  }
+  .btn-play:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 #1a5c2a, 0 10px 20px rgba(30,80,40,0.3); }
+
+  .btn-record {
+    background: linear-gradient(145deg, #e74c3c 0%, #ff7675 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #922b21, 0 8px 16px rgba(180,40,30,0.3);
+  }
+  .btn-record:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn-record.recording {
+    background: linear-gradient(145deg, #c0392b 0%, #e74c3c 100%);
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes rec-pulse {
+    0%,100% { box-shadow: 0 5px 0 #922b21, 0 0 0 0 rgba(231,76,60,0.5); }
+    50%      { box-shadow: 0 5px 0 #922b21, 0 0 0 10px rgba(231,76,60,0); }
+  }
+
+  .btn-stop {
+    background: linear-gradient(145deg, #636e72 0%, #95a5a6 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #2d3436, 0 8px 16px rgba(0,0,0,0.2);
+  }
+  .btn-stop:hover:not(:disabled) { transform: translateY(-2px); }
+
+  /* ---- status ---- */
+  #status {
+    text-align: center; font-size: 12px;
+    color: var(--green-mid); min-height: 18px;
+    margin-top: 12px; font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  /* ---- visualizer ---- */
+  #visualizer {
+    width: 100%; height: 56px;
+    border-radius: 12px;
+    background: var(--green-pale);
+    margin-top: 12px; display: block;
+  }
+
+  /* ---- pitch indicator ---- */
+  #pitch-display {
+    text-align: center;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900; font-size: 22px;
+    color: var(--green-mid);
+    min-height: 30px; margin-top: 6px;
+    transition: color 0.3s;
+  }
+
+  /* ---- result ---- */
+  #result-card { display: none; }
+  #result-card.visible {
+    display: block;
+    animation: slide-up 0.55s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(40px) scale(0.93); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .score-wrap {
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 18px; gap: 18px; flex-wrap: wrap;
+  }
+  .score-ring {
+    position: relative; width: 110px; height: 110px; flex-shrink: 0;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .ring-bg  { fill: none; stroke: var(--green-pale); stroke-width: 10; }
+  .ring-fill {
+    fill: none; stroke: var(--green-light); stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 283; stroke-dashoffset: 283;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .score-number {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Zen Maru Gothic', sans-serif; font-weight: 900;
+  }
+  .pts { font-size: 38px; color: var(--green-deep); line-height: 1; }
+  .pts-label { font-size: 11px; color: var(--green-mid); }
+
+  .score-right { flex: 1; min-width: 130px; }
+  .score-grade { font-family: 'Zen Maru Gothic', sans-serif; font-weight: 900; font-size: 26px; color: var(--green-mid); }
+  .score-msg { font-size: 12px; color: #555; margin-top: 5px; line-height: 1.6; }
+
+  .note-results {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 5px; margin-bottom: 18px;
+  }
+  .note-result {
+    border-radius: 10px; padding: 7px 3px;
+    text-align: center; font-size: 11px; font-weight: 800;
+    color: var(--green-deep);
+  }
+  .note-result .icon { font-size: 16px; display: block; margin-bottom: 2px; }
+  .note-result.ok    { background: #d4f8e8; }
+  .note-result.so-so { background: #fff3c4; }
+  .note-result.ng    { background: #ffe0e0; }
+
+  .improvements { margin-bottom: 18px; }
+  .imp-title { font-weight: 800; font-size: 13px; color: var(--green-deep); margin-bottom: 10px; }
+  .imp-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 10px 12px; border-radius: 12px;
+    background: #f0fff4; border-left: 4px solid var(--green-light);
+    margin-bottom: 8px; font-size: 12px; color: var(--ink); line-height: 1.6;
+  }
+  .imp-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+
+  .positive-msg {
+    text-align: center;
+    background: linear-gradient(135deg, var(--green-mid) 0%, var(--green-light) 100%);
+    border-radius: 16px; padding: 18px 16px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-weight: 900; font-size: 17px;
+    color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    letter-spacing: 1px; position: relative; overflow: hidden;
+  }
+  .positive-msg::before { content: '✨'; position: absolute; top: 8px; left: 12px; font-size: 18px; opacity: 0.7; }
+  .positive-msg::after  { content: '🌟'; position: absolute; bottom: 8px; right: 12px; font-size: 18px; opacity: 0.7; }
+
+  .retry-btn {
+    display: block; width: 100%; margin-top: 14px;
+    padding: 14px; background: transparent;
+    border: 3px solid var(--green-light); border-radius: 16px;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800; font-size: 14px; color: var(--green-mid);
+    cursor: pointer; transition: all 0.2s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .retry-btn:active { background: var(--green-light); color: #fff; transform: scale(0.97); }
+
+  /* ---- install banner ---- */
+  #install-banner {
+    display: none;
+    background: var(--yellow);
+    border-radius: 16px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green-deep);
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    animation: bounce-in 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes bounce-in {
+    from { opacity: 0; transform: scale(0.8); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  footer {
+    text-align: center; color: rgba(255,255,255,0.25);
+    font-size: 10px; margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- floating bubbles decoration -->
+<div class="bubble" style="width:30px;height:30px;left:5%;bottom:-30px;animation-duration:8s;animation-delay:0s"></div>
+<div class="bubble" style="width:18px;height:18px;left:20%;bottom:-30px;animation-duration:12s;animation-delay:2s"></div>
+<div class="bubble" style="width:40px;height:40px;left:70%;bottom:-30px;animation-duration:10s;animation-delay:4s"></div>
+<div class="bubble" style="width:22px;height:22px;left:88%;bottom:-30px;animation-duration:9s;animation-delay:1s"></div>
+
+<div class="wrapper">
+
+  <!-- install banner (iOS) -->
+  <div id="install-banner" onclick="dismissBanner()">
+    📲 ホーム画面に追加するともっと快適！<br>
+    Safari の「共有」→「ホーム画面に追加」
+  </div>
+
+  <header>
+    <div class="frog-wrap">
+      <span class="frog-emoji">🐸</span>
+    </div>
+    <div class="frog-shadow"></div>
+    <h1>鼻歌採点アプリ</h1>
+    <p class="subtitle">カエルの歌に合わせて歌ってみよう！</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">🎵 今日の課題曲：カエルの歌</div>
+    <div class="melody-notes" id="melody-notes"></div>
+    <div class="btn-row">
+      <button class="btn btn-play" id="btn-play" onclick="playMelody()">
+        <span class="btn-icon">▶️</span>再生
+      </button>
+      <button class="btn btn-record" id="btn-record" onclick="startRecording()" disabled>
+        <span class="btn-icon">🎤</span>録音開始
+      </button>
+      <button class="btn btn-stop" id="btn-stop" onclick="stopRecording()" disabled>
+        <span class="btn-icon">⏹</span>録音停止
+      </button>
+    </div>
+    <canvas id="visualizer"></canvas>
+    <div id="pitch-display"></div>
+    <p id="status">まず「▶️ 再生」でメロディを聴いてね！</p>
+  </div>
+
+  <div class="card" id="result-card">
+    <div class="card-title">📊 採点結果</div>
+
+    <div class="score-wrap">
+      <div class="score-ring">
+        <svg viewBox="0 0 100 100" width="110" height="110">
+          <circle class="ring-bg" cx="50" cy="50" r="45"/>
+          <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="45"/>
+        </svg>
+        <div class="score-number">
+          <span class="pts" id="score-pts">0</span>
+          <span class="pts-label">点</span>
+        </div>
+      </div>
+      <div class="score-right">
+        <div class="score-grade" id="score-grade">—</div>
+        <div class="score-msg" id="score-msg"></div>
+      </div>
+    </div>
+
+    <div id="note-results-wrap" class="note-results"></div>
+
+    <div class="improvements">
+      <div class="imp-title">💡 改善ポイント（3つ）</div>
+      <div id="imp-list"></div>
+    </div>
+
+    <div class="positive-msg" id="positive-msg"></div>
+    <button class="retry-btn" onclick="retry()">🔄 もう一度チャレンジ！</button>
+  </div>
+
+</div>
+<footer>鼻歌採点アプリ v1.0 — PWA対応</footer>
+
+<script>
+/* =====================================================
+   SERVICE WORKER 登録（オフライン対応）
+   ===================================================== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+/* =====================================================
+   iOS「ホーム画面に追加」バナー
+   ===================================================== */
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+if (isIOS && !isStandalone && !sessionStorage.getItem('banner-dismissed')) {
+  document.getElementById('install-banner').style.display = 'block';
+}
+function dismissBanner() {
+  document.getElementById('install-banner').style.display = 'none';
+  sessionStorage.setItem('banner-dismissed', '1');
+}
+
+/* =====================================================
+   MELODY DATA — カエルの歌
+   ===================================================== */
+const NOTE_FREQ = {
+  C4:261.63, D4:293.66, E4:329.63, F4:349.23,
+  G4:392.00, A4:440.00, B4:493.88, C5:523.25
+};
+const MELODY = [
+  { note:'C4', label:'ド', dur:0.5 },
+  { note:'D4', label:'レ', dur:0.5 },
+  { note:'E4', label:'ミ', dur:0.5 },
+  { note:'F4', label:'ファ', dur:0.5 },
+  { note:'E4', label:'ミ', dur:0.5 },
+  { note:'D4', label:'レ', dur:0.5 },
+  { note:'C4', label:'ド', dur:1.0 },
+];
+
+// チップ生成
+const melodyNotesEl = document.getElementById('melody-notes');
+MELODY.forEach((n, i) => {
+  const c = document.createElement('span');
+  c.className = 'note-chip';
+  c.id = `nc-${i}`;
+  c.textContent = n.label;
+  melodyNotesEl.appendChild(c);
+});
+
+/* =====================================================
+   WEB AUDIO CONTEXT
+   ===================================================== */
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+/* =====================================================
+   PLAY MELODY
+   ===================================================== */
+let melodyPlaying = false;
+function playMelody() {
+  if (melodyPlaying) return;
+  melodyPlaying = true;
+  const ctx = getCtx();
+  document.getElementById('btn-play').disabled = true;
+  setStatus('♪ 再生中... よく聴いてね！');
+
+  let t = ctx.currentTime + 0.05;
+  MELODY.forEach((n, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(NOTE_FREQ[n.note], t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.45, t + 0.04);
+    gain.gain.setValueAtTime(0.45, t + n.dur - 0.07);
+    gain.gain.linearRampToValueAtTime(0.001, t + n.dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + n.dur);
+
+    const delay = (t - ctx.currentTime) * 1000;
+    setTimeout(() => {
+      document.querySelectorAll('.note-chip').forEach(c => c.classList.remove('active'));
+      document.getElementById(`nc-${i}`)?.classList.add('active');
+    }, delay);
+    t += n.dur;
+  });
+
+  const total = MELODY.reduce((s,n)=>s+n.dur,0)*1000;
+  setTimeout(() => {
+    document.querySelectorAll('.note-chip').forEach(c=>c.classList.remove('active'));
+    melodyPlaying = false;
+    document.getElementById('btn-play').disabled = false;
+    document.getElementById('btn-record').disabled = false;
+    setStatus('準備OK！「🎤 録音開始」で歌い始めよう！');
+  }, total + 200);
+}
+
+/* =====================================================
+   PITCH DETECTION (YIN autocorrelation)
+   ===================================================== */
+function detectPitch(buf, sr) {
+  const SIZE = buf.length;
+  const HALF = Math.floor(SIZE / 2);
+  let rms = 0;
+  for (let i = 0; i < SIZE; i++) rms += buf[i]*buf[i];
+  if (Math.sqrt(rms/SIZE) < 0.008) return -1;
+
+  const d = new Float32Array(HALF);
+  for (let tau = 1; tau < HALF; tau++) {
+    let s = 0;
+    for (let i = 0; i < HALF; i++) { const x=buf[i]-buf[i+tau]; s+=x*x; }
+    d[tau] = s;
+  }
+  d[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau < HALF; tau++) { run += d[tau]; d[tau] = d[tau]*tau/run; }
+
+  let tau = 2;
+  while (tau < HALF && d[tau] >= 0.2) tau++;
+  if (tau === HALF) {
+    let mn=Infinity, mt=2;
+    for (let t=2;t<HALF;t++) if(d[t]<mn){mn=d[t];mt=t;}
+    tau = mt;
+  } else if (tau+1 < HALF && tau > 1) {
+    const a=d[tau-1],b=d[tau],e=d[tau+1];
+    tau = tau + (e-a)/(2*(2*b-a-e));
+  }
+  const f = sr/tau;
+  return (f > 60 && f < 1500) ? f : -1;
+}
+
+function freqToLabel(freq) {
+  if (freq <= 0) return '';
+  const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const midi = Math.round(12*Math.log2(freq/440))+69;
+  const oct = Math.floor(midi/12)-1;
+  const name = names[midi%12];
+  return `${name}${oct}`;
+}
+
+/* =====================================================
+   RECORDING
+   ===================================================== */
+let mediaRecorder = null, audioChunks = [];
+let analyserNode = null, vizRAF = null;
+let recordedPitches = [], pitchInterval = null;
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    const ctx = getCtx();
+    analyserNode = ctx.createAnalyser();
+    analyserNode.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyserNode);
+
+    drawViz(analyserNode);
+
+    recordedPitches = [];
+    const buf = new Float32Array(analyserNode.fftSize);
+    pitchInterval = setInterval(() => {
+      analyserNode.getFloatTimeDomainData(buf);
+      const p = detectPitch(buf, ctx.sampleRate);
+      if (p > 0) {
+        recordedPitches.push(p);
+        document.getElementById('pitch-display').textContent = freqToLabel(p) + ' ♪';
+      }
+    }, 100);
+
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t=>t.stop());
+      cancelAnimationFrame(vizRAF);
+      clearInterval(pitchInterval);
+      document.getElementById('pitch-display').textContent = '';
+      analyseAndShow();
+    };
+    mediaRecorder.start();
+
+    document.getElementById('btn-record').disabled = true;
+    document.getElementById('btn-record').classList.add('recording');
+    document.getElementById('btn-stop').disabled = false;
+    document.getElementById('btn-play').disabled = true;
+    setStatus('🔴 録音中... 歌い終わったら「⏹ 録音停止」！');
+  } catch(err) {
+    setStatus('⚠️ マイクが使えません。ブラウザの許可設定を確認してください。');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-record').classList.remove('recording');
+  setStatus('🔄 解析中...');
+}
+
+/* =====================================================
+   VISUALIZER
+   ===================================================== */
+function drawViz(analyser) {
+  const canvas = document.getElementById('visualizer');
+  const g = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  const H = canvas.height;
+  const tbuf = new Uint8Array(analyser.frequencyBinCount);
+
+  function draw() {
+    vizRAF = requestAnimationFrame(draw);
+    analyser.getByteTimeDomainData(tbuf);
+    g.clearRect(0, 0, canvas.width, H);
+    g.strokeStyle = '#2d8c4e'; g.lineWidth = 2;
+    g.beginPath();
+    const sl = canvas.width / tbuf.length;
+    let x = 0;
+    for (let i = 0; i < tbuf.length; i++) {
+      const y = (tbuf[i]/128.0) * H / 2;
+      i===0 ? g.moveTo(x,y) : g.lineTo(x,y);
+      x += sl;
+    }
+    g.stroke();
+  }
+  draw();
+}
+
+/* =====================================================
+   ANALYSE & SCORE
+   ===================================================== */
+function analyseAndShow() {
+  const total = MELODY.length;
+  const segLen = Math.max(1, Math.floor(recordedPitches.length / total));
+  const expMIDI = MELODY.map(n => Math.round(12*Math.log2(NOTE_FREQ[n.note]/440))+69);
+
+  let score = 0;
+  const evals = [];
+
+  MELODY.forEach((n, i) => {
+    const seg = recordedPitches.slice(i*segLen, (i+1)*segLen);
+    let result = 'ng', diff = 99;
+    if (seg.length > 0) {
+      const sorted = [...seg].sort((a,b)=>a-b);
+      const med = sorted[Math.floor(sorted.length/2)];
+      const detMIDI = Math.round(12*Math.log2(med/440))+69;
+      diff = Math.abs(detMIDI - expMIDI[i]);
+      if      (diff <= 1) { result='ok';    score+=14; }
+      else if (diff <= 3) { result='so-so'; score+=8;  }
+      else                { result='ng';    score+=2;  }
+    }
+    evals.push({ label:n.label, result, diff });
+  });
+
+  score = Math.min(100, Math.max(0, score));
+  if (recordedPitches.length < 5) score = Math.max(0, score - 20);
+
+  // 改善ポイント
+  const pos = ['最初（ド〜レ）','中盤（ミ〜ファ〜ミ）','終盤（レ〜ド）'];
+  const segs3 = [evals.slice(0,2), evals.slice(2,5), evals.slice(5)];
+  const imps = segs3.map((seg, idx) => {
+    const avg = seg.length ? seg.reduce((s,e)=>s+(e.diff??5),0)/seg.length : 5;
+    if (avg <= 1) return `${pos[idx]}はバッチリ！その調子で！🎯`;
+    if (avg <= 3) return `${pos[idx]}が少しズレています。音をもう少し高め（または低め）に意識してみよう。`;
+    return `${pos[idx]}が大きくズレています。メロディをゆっくり口ずさんで確認してみよう。`;
+  });
+
+  showResult(score, evals, imps);
+}
+
+function showResult(score, evals, imps) {
+  setStatus('✅ 採点完了！');
+  document.getElementById('btn-play').disabled = false;
+  document.getElementById('btn-record').disabled = false;
+
+  const ring = document.getElementById('ring-fill');
+  document.getElementById('score-pts').textContent = score;
+
+  let grade, msg;
+  if      (score>=90){ grade='🏆 S ランク'; msg='完璧！ほぼ正確に歌えています！'; ring.style.stroke='#27ae60'; }
+  else if (score>=75){ grade='⭐ A ランク'; msg='とても上手！少し練習すれば完璧！'; ring.style.stroke='#2ecc71'; }
+  else if (score>=55){ grade='👍 B ランク'; msg='いい感じ！音程に気をつけてみよう。'; ring.style.stroke='#f39c12'; }
+  else if (score>=35){ grade='🌱 C ランク'; msg='何度も聴いて練習しよう！'; ring.style.stroke='#e67e22'; }
+  else               { grade='💪 D ランク'; msg='諦めないで！繰り返せば必ず上達！'; ring.style.stroke='#e74c3c'; }
+
+  document.getElementById('score-grade').textContent = grade;
+  document.getElementById('score-msg').textContent = msg;
+
+  const positives = [
+    '素晴らしいミュージシャンだね！🎸',
+    'いい感じ！センスあるよ！🌟',
+    'もう少しで完璧！あと一息！🔥',
+    '毎日練習すればプロになれる！🎤',
+  ];
+  document.getElementById('positive-msg').textContent =
+    score>=75 ? positives[0] : score>=55 ? positives[1] : score>=35 ? positives[2] : positives[3];
+
+  // ノート判定
+  const wrap = document.getElementById('note-results-wrap');
+  wrap.innerHTML = '';
+  evals.forEach(e => {
+    const d = document.createElement('div');
+    d.className = `note-result ${e.result==='ok'?'ok':e.result==='so-so'?'so-so':'ng'}`;
+    d.innerHTML = `<span class="icon">${e.result==='ok'?'〇':e.result==='so-so'?'△':'×'}</span>${e.label}`;
+    wrap.appendChild(d);
+  });
+
+  // 改善ポイント
+  const impList = document.getElementById('imp-list');
+  impList.innerHTML = '';
+  imps.forEach(imp => {
+    const el = document.createElement('div');
+    el.className = 'imp-item';
+    el.innerHTML = `<span class="imp-icon">💬</span>${imp}`;
+    impList.appendChild(el);
+  });
+
+  const card = document.getElementById('result-card');
+  card.classList.remove('visible');
+  void card.offsetWidth;
+  card.classList.add('visible');
+  setTimeout(()=>{ ring.style.strokeDashoffset = 283-(score/100)*283; }, 250);
+  card.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+function retry() {
+  document.getElementById('result-card').classList.remove('visible');
+  document.getElementById('btn-record').disabled = false;
+  document.getElementById('btn-stop').disabled = true;
+  recordedPitches = [];
+  const canvas = document.getElementById('visualizer');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  setStatus('もう一度！まず「▶️ 再生」でメロディを確認しよう🎵');
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+</script>
+</body>
+</html>

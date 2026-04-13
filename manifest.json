@@ -1,0 +1,25 @@
+{
+  "name": "鼻歌採点アプリ",
+  "short_name": "鼻歌採点",
+  "description": "カエルの歌に合わせて鼻歌を歌って採点してもらおう！",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a5c2a",
+  "theme_color": "#1a5c2a",
+  "orientation": "portrait",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
